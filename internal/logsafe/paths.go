@@ -46,6 +46,51 @@ func sanitizeToken(token string) string {
 	return core + suffix
 }
 
+// joinSpaceSplitPathTokens re-joins a relative path that strings.Fields split
+// on spaces inside a component. Absolute paths are already collapsed by
+// sanitizePathSpans before Fields runs; without this join, a Fields split
+// leaves a parent-directory fragment as its own token and sanitizeToken
+// cannot see the rest of the path (issue #147).
+func joinSpaceSplitPathTokens(parts []string) []string {
+	if len(parts) < 2 {
+		return parts
+	}
+	hasSep := func(value string) bool {
+		return strings.ContainsAny(value, `/\`)
+	}
+	out := make([]string, 0, len(parts))
+	for index := 0; index < len(parts); {
+		if !hasSep(parts[index]) {
+			out = append(out, parts[index])
+			index++
+			continue
+		}
+		// A path run begins only at a separator-bearing token. Absorb later
+		// separator tokens and bare tokens that sit between them (spaces
+		// inside a relative component). Do not pull a preceding bare word
+		// into the run: that would collapse verbs such as "read" onto
+		// "relative/path.txt". Trailing bare tokens after the last separator
+		// stay separate so prose after a path is not swallowed; Join puts
+		// filename spaces back. A bare parent fragment with no separator of
+		// its own is reduced at the versionFrom boundary for replace paths.
+		end := index + 1
+		for end < len(parts) {
+			if hasSep(parts[end]) {
+				end++
+				continue
+			}
+			if end+1 < len(parts) && hasSep(parts[end+1]) {
+				end++
+				continue
+			}
+			break
+		}
+		out = append(out, strings.Join(parts[index:end], " "))
+		index = end
+	}
+	return out
+}
+
 func sanitizePathSpans(message string) string {
 	var builder strings.Builder
 	builder.Grow(len(message))

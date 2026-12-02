@@ -76,7 +76,11 @@ func versionFrom(info *debug.BuildInfo) string {
 		if dep.Replace != nil {
 			replacement := dep.Replace.Version
 			if replacement == "" {
-				replacement = dep.Replace.Path
+				// Filesystem replace paths reach the startup summary through
+				// printableVersion -> logsafe.Field. Reduce them here so a
+				// relative path whose spaces would otherwise survive Fields
+				// splitting cannot keep a parent-directory fragment (issue #147).
+				replacement = logsafe.FileName(dep.Replace.Path)
 			}
 			return dep.Version + " (replaced by " + replacement + ")"
 		}

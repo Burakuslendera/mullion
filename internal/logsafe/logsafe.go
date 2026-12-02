@@ -326,6 +326,7 @@ func normaliseMessage(message string) string {
 func reducePlain(message string) string {
 	message = sanitizePathSpans(message)
 	parts := strings.Fields(message)
+	parts = joinSpaceSplitPathTokens(parts)
 	for index, part := range parts {
 		parts[index] = sanitizeToken(part)
 	}

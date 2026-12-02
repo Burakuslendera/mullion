@@ -200,6 +200,49 @@ func TestRuntimeSummaryReducesReplacementPaths(t *testing.T) {
 	}
 }
 
+// TestRuntimeSummaryReducesRelativeReplacementPathsWithSpaces locks issue #147:
+// an unrecognized relative replace path containing a space must not keep an
+// invented parent-directory canary after BuildInfo -> versionFrom -> runtimeSummary,
+// while no-space relative and absolute controls stay reduced.
+func TestRuntimeSummaryReducesRelativeReplacementPathsWithSpaces(t *testing.T) {
+	const parentCanary = "PARENTCANARY"
+	cases := []struct {
+		name string
+		path string
+	}{
+		{"relative with space", parentCanary + " dir/leaf"},
+		{"relative nested with space", "modules/" + parentCanary + " fork/leaf"},
+		{"relative no space", parentCanary + "/nospace/leaf"},
+		{"absolute with space", `C:\` + parentCanary + `\spaced name\leaf`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			info := &debug.BuildInfo{
+				Main: debug.Module{Path: "example.com/app"},
+				Deps: []*debug.Module{{
+					Path:    modulePath,
+					Version: "v0.1.0",
+					Replace: &debug.Module{Path: tc.path},
+				}},
+			}
+			version := versionFrom(info)
+			summary := runtimeSummary(version, "150.0.4078.65", "go1.22.5", "amd64")
+			if strings.Contains(version, parentCanary) {
+				t.Fatalf("versionFrom kept parent canary %q in %q for path %q", parentCanary, version, tc.path)
+			}
+			if strings.Contains(summary, parentCanary) {
+				t.Fatalf("runtime summary kept parent canary %q in %q for path %q", parentCanary, summary, tc.path)
+			}
+			if !strings.Contains(summary, "replaced by") {
+				t.Fatalf("runtime summary dropped replace disclosure: %q", summary)
+			}
+			if !strings.Contains(summary, "leaf") {
+				t.Fatalf("runtime summary dropped final component: %q", summary)
+			}
+		})
+	}
+}
+
 func TestPrintableVersionReducesReplacementPaths(t *testing.T) {
 	version := "v0.1.0 (replaced by C:" + `\` + "Users" + `\` + "Alice" + `\dev\mullion` + ")"
 	got := printableVersion(version)
