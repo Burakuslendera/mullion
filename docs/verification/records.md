@@ -9,11 +9,13 @@ for the required proof classes, report fields, and proof ceilings.
 
 ## Current
 
-- [2026-09 records](./records/2026-09.md) — **Status:** active; append current
+- [2026-12 records](./records/2026-12.md) — **Status:** active; append current
   command results, live observations, and explicit coverage boundaries here.
 
 ## Archived months
 
+- [2026-09 records](./records/2026-09.md) — **Status:** archived; frozen
+  historical observations and nonclaims.
 - [2026-08 records](./records/2026-08.md) — **Status:** archived; frozen
   historical observations and nonclaims.
 
@@ -36,4 +38,4 @@ identity, exact changed claim, and remaining uncertainty rather than silently
 rewriting a historical observation. Keep records subordinate to the applicable
 subsystem authority, decision, acceptance checklist, and [evidence boundary](./evidence.md).
 
-> Last updated: 2026-09-04 | Editor: OpenAI (GPT-5.6) | Change: establish the canonical dated and issue-record index and lifecycle router.
+> Last updated: 2026-12-02 | Editor: Beehtrix | Change: open 2026-12 as the active verification-record month and archive 2026-09.

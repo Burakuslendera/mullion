@@ -102,6 +102,35 @@ func TestMessageSanitizesMultipleApostrophePaths(t *testing.T) {
 	}
 }
 
+// Relative paths whose Fields split leaves separator-bearing fragments on both
+// sides of a space must not keep a parent-directory canary (issue #147). A bare
+// parent fragment with no separator of its own is owned by versionFrom's
+// FileName reduction on replace paths; Message must not swallow preceding
+// verbs to chase that shape.
+func TestMessageReducesRelativePathsWithSpaces(t *testing.T) {
+	const parentCanary = "PARENTCANARY"
+	cases := []struct {
+		name string
+		in   string
+	}{
+		{"relative nested with space", "v0.1.0 (replaced by modules/" + parentCanary + " fork/leaf)"},
+		{"relative dotdot with space", "v0.1.0 (replaced by ../" + parentCanary + " dir/leaf)"},
+		{"relative no space", "v0.1.0 (replaced by " + parentCanary + "/nospace/leaf)"},
+		{"absolute with space", "v0.1.0 (replaced by C:\\" + parentCanary + "\\spaced name\\leaf)"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := Message(tc.in)
+			if strings.Contains(got, parentCanary) {
+				t.Fatalf("Message(%q) = %q kept parent canary", tc.in, got)
+			}
+			if !strings.Contains(got, "leaf") {
+				t.Fatalf("Message(%q) = %q dropped final component", tc.in, got)
+			}
+		})
+	}
+}
+
 func TestMessagePreservesReasonWhileStrippingApostrophePath(t *testing.T) {
 	got := Message(`open C:\Users\D'Angelo\AppData\rollout.jsonl: permission denied while reading`)
 	want := "open rollout.jsonl: permission denied while reading"
